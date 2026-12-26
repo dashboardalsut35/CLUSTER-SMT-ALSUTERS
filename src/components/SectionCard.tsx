@@ -3,6 +3,7 @@ import { ReactNode } from 'react';
 export type SectionTheme =
   | 'navy'
   | 'emerald'
+  | 'violet'
   | 'blue'
   | 'teal'
   | 'amber'
@@ -49,6 +50,15 @@ const THEME_STYLES: Record<
     metaBadge: 'bg-emerald-600 text-white',
     titleText: 'text-emerald-950',
     subText: 'text-emerald-800/80',
+  },
+  violet: {
+    cardBorder: 'border-violet-200/90',
+    headerBg: 'bg-gradient-to-r from-violet-100/75 via-purple-50/70 to-white',
+    headerBorder: 'border-violet-200/70',
+    badgeBg: 'bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-xs',
+    metaBadge: 'bg-violet-600 text-white',
+    titleText: 'text-violet-950',
+    subText: 'text-violet-800/80',
   },
   blue: {
     cardBorder: 'border-blue-200/90',

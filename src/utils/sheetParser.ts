@@ -131,25 +131,14 @@ export function parseSmartNumber(val: string | number | null | undefined): numbe
   return isNegative ? -num : num;
 }
 
-const OCT_ICF_ALIASES = new Set([
-  'OCT',
-  'ICF',
-  'OCT ZONE',
-  'ICF ZONE',
-  'OCT & ICF',
-  'OCT/ICF',
-  'OCT-ICF',
-  'ICF & OCT',
-  'ICF/OCT',
-  'ICF-OCT',
-]);
+const OCT_ALIASES = new Set(['OCT', 'OCT ZONE']);
 
 function normalizeZone(rawValue: string): AllowedZone | null {
   const cleaned = rawValue.replace(/\s+/g, ' ').trim().toUpperCase();
   if (!cleaned) return null;
 
-  if (OCT_ICF_ALIASES.has(cleaned)) {
-    return 'OCT & ICF';
+  if (OCT_ALIASES.has(cleaned)) {
+    return 'OCT';
   }
 
   if ((ALLOWED_ZONES as readonly string[]).includes(cleaned)) {
@@ -173,6 +162,8 @@ function buildRecord(
 ): SmtRecord {
   const status = statusRaw.trim().toUpperCase();
   const isFulfill = status === 'DAPAT INSENTIF';
+  const isAchieveGtFulfill =
+    achvPct !== null && achvPct >= 100 && status === 'TIDAK DAPAT INSENTIF';
   const isAchvFurni = gapFurni !== null && gapFurni >= 0;
   const isAchvAccs = gapAccs !== null && gapAccs >= 0;
   const bothNotAchieved =
@@ -191,6 +182,7 @@ function buildRecord(
     mtdMinus,
     status,
     isFulfill,
+    isAchieveGtFulfill,
     isAchvFurni,
     isAchvAccs,
     isMinusLt10: bothNotAchieved && hasNegativeMtd && Math.abs(mtdMinus) < 10,
@@ -216,7 +208,7 @@ export function extractSMTRows(rows: string[][]): SmtRecord[] {
     const row = rows[i];
     if (!row || row.length < 3) continue;
 
-    // Normalize valid zones (Commercial, Living, Sleeping, Dining, and OCT & ICF)
+    // Normalize valid zones (Commercial, Living, Sleeping, Dining, and OCT; ICF excluded)
     const zona = normalizeZone(row[INTERNAL_COL.ZONA] || '');
     if (!zona) continue;
 
@@ -286,7 +278,7 @@ export async function fetchSheetData(): Promise<SmtRecord[]> {
 
   if (parsed.length === 0) {
     throw new Error(
-      'Data terbaca, tetapi tidak ditemukan baris valid pada zona Commercial, Living, Sleeping, Dining, atau OCT & ICF.'
+      'Data terbaca, tetapi tidak ditemukan baris valid pada zona Commercial, Living, Sleeping, Dining, atau OCT.'
     );
   }
 
@@ -300,7 +292,7 @@ export function getOfflineSampleRecords(): SmtRecord[] {
     ['DINING ZONE', '171189', 'ABDURAHMAN WAHID', '102,021,545', '1,019,610', '329,137,433', '146.2%', '68.21%', 'DAPAT INSENTIF'],
     ['SLEEPING ZONE', '176137', 'RAHMAT ADITYA', '84,840,170', '13,041,621', '351,839,143', '142.7%', '64.75%', 'DAPAT INSENTIF'],
     ['COMMERCIAL ZONE', '112669', 'DWI APRINA', '59,479,730', '4,841,458', '311,738,901', '126.5%', '48.48%', 'DAPAT INSENTIF'],
-    ['OCT & ICF', '168420', 'REZA PRATAMA', '14,250,000', '2,180,000', '212,450,000', '108.4%', '18.20%', 'DAPAT INSENTIF'],
+    ['OCT', '168420', 'REZA PRATAMA', '14,250,000', '2,180,000', '212,450,000', '108.4%', '18.20%', 'DAPAT INSENTIF'],
     ['COMMERCIAL ZONE', '94840', 'LUKMANUL HAKIM', '62,753,233', '-5,327,451', '284,447,195', '126.4%', '48.36%', 'TIDAK DAPAT INSENTIF'],
     ['COMMERCIAL ZONE', '101853', 'RIKI SUBAGJA', '42,877,255', '7,527,115', '301,128,389', '122.2%', '44.17%', 'DAPAT INSENTIF'],
     ['LIVING ZONE', '183726', 'FAJRI SURYA RAMADHAN', '19,305,373', '5,963,502', '274,537,038', '111.4%', '33.38%', 'DAPAT INSENTIF'],
@@ -311,7 +303,7 @@ export function getOfflineSampleRecords(): SmtRecord[] {
     ['COMMERCIAL ZONE', '199602', 'HARDIAN NOVANDA KURNIAWAN', '-290,008', '749,218', '170,459,210', '100.3%', '22.27%', 'DAPAT INSENTIF'],
     ['DINING ZONE', '171999', 'INDAH LIANA SARI', '-32,446,655', '2,970,584', '217,817,317', '88.4%', '10.37%', 'TIDAK DAPAT INSENTIF'],
     ['DINING ZONE', '102885', 'SUKMA ANDIKA', '-38,689,829', '-19,982,011', '190,650,467', '77.3%', '-0.65%', 'TIDAK DAPAT INSENTIF'],
-    ['OCT & ICF', '179311', 'NANDA PUTRI', '-18,420,000', '-6,150,000', '168,900,000', '82.1%', '-4.35%', 'TIDAK DAPAT INSENTIF'],
+    ['OCT', '179311', 'NANDA PUTRI', '-18,420,000', '-6,150,000', '168,900,000', '82.1%', '-4.35%', 'TIDAK DAPAT INSENTIF'],
     ['COMMERCIAL ZONE', '176649', 'PREDIANSYAH', '-35,123,023', '-17,352,823', '173,772,504', '77.2%', '-0.81%', 'TIDAK DAPAT INSENTIF'],
     ['SLEEPING ZONE', '175981', 'FITRI RAMAYANTI', '-43,326,125', '-16,017,557', '188,792,950', '76.6%', '-1.40%', 'TIDAK DAPAT INSENTIF'],
     ['LIVING ZONE', '178197', 'RYAN YULIANTO', '-51,241,918', '-28,835,975', '167,241,189', '67.9%', '-10.15%', 'TIDAK DAPAT INSENTIF'],

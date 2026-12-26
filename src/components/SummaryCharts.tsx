@@ -11,30 +11,42 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ALLOWED_ZONES, shortZoneLabel, SmtRecord } from '../types/smt';
+import {
+  ALLOWED_ZONES,
+  REF_SMT_POPULATION,
+  shortZoneLabel,
+  SmtRecord,
+} from '../types/smt';
 
 interface SummaryChartsProps {
   records: SmtRecord[];
   fulfillList: SmtRecord[];
+  achieveGtFulfillList: SmtRecord[];
   minusLt10List: SmtRecord[];
   minusGt10List: SmtRecord[];
 }
 
-const STATUS_COLORS = ['#10b981', '#f59e0b', '#f43f5e', '#6366f1'];
+const STATUS_COLORS = ['#10b981', '#7c3aed', '#f59e0b', '#f43f5e', '#6366f1'];
 
 export function SummaryCharts({
   records,
   fulfillList,
+  achieveGtFulfillList,
   minusLt10List,
   minusGt10List,
 }: SummaryChartsProps) {
   const othersCount = Math.max(
     0,
-    records.length - (fulfillList.length + minusLt10List.length + minusGt10List.length)
+    records.length -
+      (fulfillList.length +
+        achieveGtFulfillList.length +
+        minusLt10List.length +
+        minusGt10List.length)
   );
 
   const statusData = [
     { name: 'Fulfill', value: fulfillList.length },
+    { name: 'Achieve > Fulfill', value: achieveGtFulfillList.length },
     { name: 'Minus < 10%', value: minusLt10List.length },
     { name: 'Minus ≥ 10%', value: minusGt10List.length },
     { name: 'Lainnya', value: othersCount },
@@ -43,6 +55,7 @@ export function SummaryCharts({
   const zoneData = ALLOWED_ZONES.map((zone) => ({
     zona: shortZoneLabel(zone),
     Fulfill: fulfillList.filter((r) => r.zona === zone).length,
+    AchieveGt: achieveGtFulfillList.filter((r) => r.zona === zone).length,
     Minus:
       minusLt10List.filter((r) => r.zona === zone).length +
       minusGt10List.filter((r) => r.zona === zone).length,
@@ -60,11 +73,11 @@ export function SummaryCharts({
             Distribusi Status SMT
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Fulfill · Minus &lt;10% · Minus ≥10% · Lainnya
+            Fulfill · Achieve &gt; Fulfill · Minus &lt;10% · Minus ≥10% · Lainnya
           </p>
         </div>
 
-        <div className="h-[260px] w-full">
+        <div className="h-[268px] w-full">
           {records.length === 0 ? (
             <div className="flex h-full items-center justify-center text-xs text-slate-400">
               Belum ada data untuk ditampilkan
@@ -77,6 +90,10 @@ export function SummaryCharts({
                     <stop offset="0%" stopColor="#10b981" />
                     <stop offset="100%" stopColor="#0d9488" />
                   </linearGradient>
+                  <linearGradient id="gradViolet" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#8b5cf6" />
+                    <stop offset="100%" stopColor="#6366f1" />
+                  </linearGradient>
                   <linearGradient id="gradAmber" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stopColor="#fbbf24" />
                     <stop offset="100%" stopColor="#f97316" />
@@ -86,8 +103,8 @@ export function SummaryCharts({
                     <stop offset="100%" stopColor="#e11d48" />
                   </linearGradient>
                   <linearGradient id="gradOther" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#818cf8" />
-                    <stop offset="100%" stopColor="#4f46e5" />
+                    <stop offset="0%" stopColor="#94a3b8" />
+                    <stop offset="100%" stopColor="#64748b" />
                   </linearGradient>
                 </defs>
                 <Pie
@@ -95,7 +112,7 @@ export function SummaryCharts({
                   dataKey="value"
                   nameKey="name"
                   cx="50%"
-                  cy="46%"
+                  cy="45%"
                   innerRadius={62}
                   outerRadius={94}
                   paddingAngle={3}
@@ -106,6 +123,8 @@ export function SummaryCharts({
                     const fillUrl =
                       entry.name === 'Fulfill'
                         ? 'url(#gradFulfill)'
+                        : entry.name === 'Achieve > Fulfill'
+                        ? 'url(#gradViolet)'
                         : entry.name === 'Minus < 10%'
                         ? 'url(#gradAmber)'
                         : entry.name === 'Minus ≥ 10%'
@@ -114,7 +133,7 @@ export function SummaryCharts({
                     return (
                       <Cell
                         key={entry.name}
-                        fill={fillUrl || STATUS_COLORS[3]}
+                        fill={fillUrl || STATUS_COLORS[4]}
                       />
                     );
                   })}
@@ -123,7 +142,7 @@ export function SummaryCharts({
                   formatter={(value, name) => {
                     const numeric = Number(value ?? 0);
                     return [
-                      `${numeric} SMT (${records.length > 0 ? ((numeric / records.length) * 100).toFixed(1) : '0.0'}%)`,
+                      `${numeric} SMT (${((numeric / REF_SMT_POPULATION) * 100).toFixed(1)}% dari ${REF_SMT_POPULATION})`,
                       String(name ?? ''),
                     ];
                   }}
@@ -137,10 +156,10 @@ export function SummaryCharts({
                 />
                 <Legend
                   verticalAlign="bottom"
-                  height={32}
+                  height={40}
                   iconType="circle"
                   iconSize={10}
-                  wrapperStyle={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}
+                  wrapperStyle={{ fontSize: '11px', fontWeight: 600, color: '#334155' }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -153,10 +172,10 @@ export function SummaryCharts({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-slate-900">
-              Penyumbang Fulfill vs Minus per Zona
+              Penyumbang Fulfill vs Achieve &gt; Fulfill vs Minus per Zona
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Perbandingan SMT Fulfill vs Minus (termasuk OCT &amp; ICF)
+              Perbandingan 4 zona + OCT
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
@@ -169,7 +188,7 @@ export function SummaryCharts({
           </div>
         </div>
 
-        <div className="h-[260px] w-full">
+        <div className="h-[268px] w-full">
           {records.length === 0 ? (
             <div className="flex h-full items-center justify-center text-xs text-slate-400">
               Belum ada data untuk ditampilkan
@@ -179,12 +198,16 @@ export function SummaryCharts({
               <BarChart
                 data={zoneData}
                 margin={{ top: 10, right: 8, left: -16, bottom: 4 }}
-                barGap={8}
+                barGap={6}
               >
                 <defs>
                   <linearGradient id="barFulfill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#10b981" />
                     <stop offset="100%" stopColor="#0d9488" />
+                  </linearGradient>
+                  <linearGradient id="barViolet" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#8b5cf6" />
+                    <stop offset="100%" stopColor="#6366f1" />
                   </linearGradient>
                   <linearGradient id="barMinus" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#fb7185" />
@@ -210,10 +233,13 @@ export function SummaryCharts({
                 />
                 <Tooltip
                   cursor={{ fill: 'rgba(99, 102, 241, 0.06)' }}
-                  formatter={(value, name) => [
-                    `${Number(value ?? 0)} SMT`,
-                    String(name ?? ''),
-                  ]}
+                  formatter={(value, name) => {
+                    const numeric = Number(value ?? 0);
+                    return [
+                      `${numeric} SMT (${((numeric / REF_SMT_POPULATION) * 100).toFixed(1)}%)`,
+                      String(name ?? ''),
+                    ];
+                  }}
                   contentStyle={{
                     borderRadius: '10px',
                     border: '1px solid #cbd5e1',
@@ -224,24 +250,31 @@ export function SummaryCharts({
                 />
                 <Legend
                   verticalAlign="bottom"
-                  height={32}
+                  height={40}
                   iconType="circle"
                   iconSize={10}
-                  wrapperStyle={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}
+                  wrapperStyle={{ fontSize: '11px', fontWeight: 600, color: '#334155' }}
                 />
                 <Bar
                   dataKey="Fulfill"
                   name="SMT Fulfill"
                   fill="url(#barFulfill)"
                   radius={[6, 6, 0, 0]}
-                  maxBarSize={42}
+                  maxBarSize={32}
+                />
+                <Bar
+                  dataKey="AchieveGt"
+                  name="Achieve > Fulfill"
+                  fill="url(#barViolet)"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={32}
                 />
                 <Bar
                   dataKey="Minus"
                   name="SMT Minus"
                   fill="url(#barMinus)"
                   radius={[6, 6, 0, 0]}
-                  maxBarSize={42}
+                  maxBarSize={32}
                 />
               </BarChart>
             </ResponsiveContainer>

@@ -29,23 +29,25 @@ import {
   sortRecords,
 } from './utils/sheetParser';
 
-type TableSectionKey = 'sec1' | 'sec2' | 'sec3' | 'sec4' | 'sec5';
+type TableSectionKey = 'sec1' | 'sec2' | 'sec3' | 'sec4' | 'sec5' | 'sec6';
 
 const INITIAL_SORT_STATE: Record<TableSectionKey, SortConfig> = {
   sec1: { key: 'totalSales', dir: 'desc' },
-  sec2: { key: 'gapFurni', dir: 'desc' },
-  sec3: { key: 'gapAccs', dir: 'desc' },
-  sec4: { key: 'mtdMinus', dir: 'desc' },
-  sec5: { key: 'mtdMinus', dir: 'asc' },
+  sec2: { key: 'achvPct', dir: 'desc' },
+  sec3: { key: 'gapFurni', dir: 'desc' },
+  sec4: { key: 'gapAccs', dir: 'desc' },
+  sec5: { key: 'mtdMinus', dir: 'desc' },
+  sec6: { key: 'mtdMinus', dir: 'asc' },
 };
 
 const NAV_TABS: { id: SectionTab; label: string }[] = [
   { id: 'sec1', label: 'SMT FULFILL' },
-  { id: 'sec2', label: 'ACHIEVE FURNI ONLY' },
-  { id: 'sec3', label: 'ACHIEVE ACCS ONLY' },
-  { id: 'sec4', label: 'Minus <10%' },
-  { id: 'sec5', label: 'Minus ≥10%' },
-  { id: 'sec6', label: 'Summary' },
+  { id: 'sec2', label: 'ACHIEVE>FULFILL' },
+  { id: 'sec3', label: 'ACHIEVE FURNI ONLY' },
+  { id: 'sec4', label: 'ACHIEVE ACCS ONLY' },
+  { id: 'sec5', label: 'Minus <10%' },
+  { id: 'sec6', label: 'Minus ≥10%' },
+  { id: 'sec7', label: 'Summary' },
 ];
 
 const ZONE_OPTIONS: {
@@ -85,12 +87,193 @@ const ZONE_OPTIONS: {
     idleClass: 'bg-teal-50 text-teal-700 hover:bg-teal-100',
   },
   {
-    id: 'OCT & ICF',
-    label: 'OCT & ICF',
+    id: 'OCT',
+    label: 'OCT',
     activeClass: 'bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-xs',
     idleClass: 'bg-fuchsia-50 text-fuchsia-700 hover:bg-fuchsia-100',
   },
 ];
+
+const ZONE_CHIP_CLASSES: Record<string, string> = {
+  'COMMERCIAL ZONE': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  'LIVING ZONE': 'bg-sky-100 text-sky-800 border-sky-200',
+  'SLEEPING ZONE': 'bg-violet-100 text-violet-800 border-violet-200',
+  'DINING ZONE': 'bg-teal-100 text-teal-800 border-teal-200',
+  OCT: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
+};
+
+type MetricTone = 'emerald' | 'violet' | 'blue' | 'teal' | 'amber' | 'rose';
+
+const METRIC_TONE_CLASSES: Record<
+  MetricTone,
+  {
+    heroCard: string;
+    heroLabel: string;
+    heroSub: string;
+    pctCard: string;
+    pctLabel: string;
+    pctValue: string;
+    barTrack: string;
+    barFill: string;
+    barNote: string;
+  }
+> = {
+  emerald: {
+    heroCard: 'bg-gradient-to-br from-emerald-600 to-teal-600',
+    heroLabel: 'text-emerald-100',
+    heroSub: 'text-emerald-100',
+    pctCard: 'border-emerald-200/80',
+    pctLabel: 'text-emerald-800',
+    pctValue: 'text-emerald-700',
+    barTrack: 'bg-emerald-100',
+    barFill: 'bg-gradient-to-r from-emerald-500 to-teal-500',
+    barNote: 'text-emerald-700/80',
+  },
+  violet: {
+    heroCard: 'bg-gradient-to-br from-violet-600 to-purple-600',
+    heroLabel: 'text-violet-100',
+    heroSub: 'text-violet-100',
+    pctCard: 'border-violet-200/80',
+    pctLabel: 'text-violet-800',
+    pctValue: 'text-violet-700',
+    barTrack: 'bg-violet-100',
+    barFill: 'bg-gradient-to-r from-violet-500 to-purple-500',
+    barNote: 'text-violet-700/80',
+  },
+  blue: {
+    heroCard: 'bg-gradient-to-br from-blue-600 to-indigo-600',
+    heroLabel: 'text-blue-100',
+    heroSub: 'text-blue-100',
+    pctCard: 'border-blue-200/80',
+    pctLabel: 'text-blue-800',
+    pctValue: 'text-blue-700',
+    barTrack: 'bg-blue-100',
+    barFill: 'bg-gradient-to-r from-blue-500 to-indigo-500',
+    barNote: 'text-blue-700/80',
+  },
+  teal: {
+    heroCard: 'bg-gradient-to-br from-teal-600 to-cyan-600',
+    heroLabel: 'text-teal-100',
+    heroSub: 'text-teal-100',
+    pctCard: 'border-teal-200/80',
+    pctLabel: 'text-teal-800',
+    pctValue: 'text-teal-700',
+    barTrack: 'bg-teal-100',
+    barFill: 'bg-gradient-to-r from-teal-500 to-cyan-500',
+    barNote: 'text-teal-700/80',
+  },
+  amber: {
+    heroCard: 'bg-gradient-to-br from-amber-500 to-orange-500',
+    heroLabel: 'text-amber-50',
+    heroSub: 'text-amber-50',
+    pctCard: 'border-amber-200/80',
+    pctLabel: 'text-amber-800',
+    pctValue: 'text-amber-700',
+    barTrack: 'bg-amber-100',
+    barFill: 'bg-gradient-to-r from-amber-400 to-orange-500',
+    barNote: 'text-amber-700/85',
+  },
+  rose: {
+    heroCard: 'bg-gradient-to-br from-rose-600 to-red-500',
+    heroLabel: 'text-rose-100',
+    heroSub: 'text-rose-100',
+    pctCard: 'border-rose-200/80',
+    pctLabel: 'text-rose-800',
+    pctValue: 'text-rose-700',
+    barTrack: 'bg-rose-100',
+    barFill: 'bg-gradient-to-r from-rose-500 to-red-500',
+    barNote: 'text-rose-700/85',
+  },
+};
+
+function getZoneRanking(list: SmtRecord[]) {
+  return ALLOWED_ZONES.map((zone) => ({
+    zone,
+    label: shortZoneLabel(zone),
+    count: list.filter((r) => r.zona === zone).length,
+    chipClass: ZONE_CHIP_CLASSES[zone] || 'bg-slate-100 text-slate-700 border-slate-200',
+  })).sort((a, b) => b.count - a.count);
+}
+
+function SectionMetricStrip({
+  totalLabel,
+  pctLabel,
+  rekapLabel,
+  count,
+  tone,
+  zoneRanking,
+  showTrophy = false,
+}: {
+  totalLabel: string;
+  pctLabel: string;
+  rekapLabel: string;
+  count: number;
+  tone: MetricTone;
+  zoneRanking: ReturnType<typeof getZoneRanking>;
+  showTrophy?: boolean;
+}) {
+  const styles = METRIC_TONE_CLASSES[tone];
+  const rawPct = (count / REF_SMT_POPULATION) * 100;
+  const clampedPct = Math.min(100, rawPct);
+
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-12">
+      <div className={`lg:col-span-3 rounded-xl p-4 text-white shadow-xs ${styles.heroCard}`}>
+        <p className={`text-[11px] font-semibold uppercase tracking-wide ${styles.heroLabel}`}>
+          {totalLabel}
+        </p>
+        <div className="mt-1 flex items-baseline gap-2">
+          <span className="text-3xl font-extrabold font-mono tabular-nums">
+            {count}
+          </span>
+          <span className={`text-xs font-semibold tabular-nums ${styles.heroSub}`}>
+            dari {REF_SMT_POPULATION} SMT
+          </span>
+        </div>
+      </div>
+
+      <div className={`lg:col-span-4 rounded-xl bg-white/90 border p-4 ${styles.pctCard}`}>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className={`text-[11px] font-bold uppercase tracking-wide ${styles.pctLabel}`}>
+            {pctLabel}
+          </p>
+          <span className={`text-2xl font-extrabold font-mono tabular-nums ${styles.pctValue}`}>
+            {rawPct.toFixed(1)}%
+          </span>
+        </div>
+        <div className={`mt-2.5 h-2.5 w-full overflow-hidden rounded-full ${styles.barTrack}`}>
+          <div
+            className={`h-full rounded-full transition-all duration-500 ${styles.barFill}`}
+            style={{ width: `${clampedPct}%` }}
+          />
+        </div>
+        <p className={`mt-1.5 text-[11px] font-medium ${styles.barNote}`}>
+          Persentase dari {REF_SMT_POPULATION} SMT terdaftar
+        </p>
+      </div>
+
+      <div className={`lg:col-span-5 rounded-xl bg-white/90 border p-4 ${styles.pctCard}`}>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+          {rekapLabel}
+        </p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {zoneRanking.map((item, idx) => (
+            <span
+              key={item.zone}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums ${item.chipClass}`}
+            >
+              {showTrophy && idx === 0 && item.count > 0 && (
+                <Trophy className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+              )}
+              <span>{item.label}:</span>
+              <span className="font-mono">{item.count}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function CrossCategoryStatus({ value }: { value: number | null }) {
   if (value === null || Number.isNaN(value)) {
@@ -117,7 +300,7 @@ function ZoneTag({ zona }: { zona: string }) {
     'LIVING ZONE': 'bg-sky-100/80 text-sky-800',
     'SLEEPING ZONE': 'bg-violet-100/80 text-violet-800',
     'DINING ZONE': 'bg-teal-100/80 text-teal-800',
-    'OCT & ICF': 'bg-fuchsia-100/80 text-fuchsia-800',
+    OCT: 'bg-fuchsia-100/80 text-fuchsia-800',
   };
   return (
     <span
@@ -272,46 +455,52 @@ export default function App() {
     [workingRecords, sortState.sec1]
   );
 
-  const furniList = useMemo(
-    () => sortRecords(workingRecords.filter((r) => r.isAchvFurni), sortState.sec2),
+  const achieveGtFulfillList = useMemo(
+    () => sortRecords(workingRecords.filter((r) => r.isAchieveGtFulfill), sortState.sec2),
     [workingRecords, sortState.sec2]
   );
 
-  const accsList = useMemo(
-    () => sortRecords(workingRecords.filter((r) => r.isAchvAccs), sortState.sec3),
+  const furniList = useMemo(
+    () => sortRecords(workingRecords.filter((r) => r.isAchvFurni), sortState.sec3),
     [workingRecords, sortState.sec3]
   );
 
-  const minusLt10List = useMemo(
-    () => sortRecords(workingRecords.filter((r) => r.isMinusLt10), sortState.sec4),
+  const accsList = useMemo(
+    () => sortRecords(workingRecords.filter((r) => r.isAchvAccs), sortState.sec4),
     [workingRecords, sortState.sec4]
   );
 
-  const minusGt10List = useMemo(
-    () => sortRecords(workingRecords.filter((r) => r.isMinusGt10), sortState.sec5),
+  const minusLt10List = useMemo(
+    () => sortRecords(workingRecords.filter((r) => r.isMinusLt10), sortState.sec5),
     [workingRecords, sortState.sec5]
   );
 
-  const fulfillPct = Math.min(100, (fulfillList.length / REF_SMT_POPULATION) * 100);
-  const rawFulfillPct = (fulfillList.length / REF_SMT_POPULATION) * 100;
-  const notFulfillCount = Math.max(0, REF_SMT_POPULATION - fulfillList.length);
-  const notFulfillPct = (notFulfillCount / REF_SMT_POPULATION) * 100;
+  const minusGt10List = useMemo(
+    () => sortRecords(workingRecords.filter((r) => r.isMinusGt10), sortState.sec6),
+    [workingRecords, sortState.sec6]
+  );
 
-  const fulfillZoneRanking = useMemo(() => {
-    const colorMap: Record<string, string> = {
-      'COMMERCIAL ZONE': 'bg-indigo-100 text-indigo-800 border-indigo-200',
-      'LIVING ZONE': 'bg-sky-100 text-sky-800 border-sky-200',
-      'SLEEPING ZONE': 'bg-violet-100 text-violet-800 border-violet-200',
-      'DINING ZONE': 'bg-teal-100 text-teal-800 border-teal-200',
-      'OCT & ICF': 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
-    };
-    return ALLOWED_ZONES.map((zone) => ({
-      zone,
-      label: shortZoneLabel(zone),
-      count: fulfillList.filter((r) => r.zona === zone).length,
-      chipClass: colorMap[zone] || 'bg-slate-100 text-slate-700 border-slate-200',
-    })).sort((a, b) => b.count - a.count);
-  }, [fulfillList]);
+  const pctOfPopulation = (count: number) => (count / REF_SMT_POPULATION) * 100;
+
+  const filteredPct = pctOfPopulation(workingRecords.length);
+  const fulfillPct = pctOfPopulation(fulfillList.length);
+  const achieveGtPct = pctOfPopulation(achieveGtFulfillList.length);
+  const notFulfillCount = Math.max(0, REF_SMT_POPULATION - fulfillList.length);
+  const notFulfillPct = pctOfPopulation(notFulfillCount);
+  const furniPct = pctOfPopulation(furniList.length);
+  const accsPct = pctOfPopulation(accsList.length);
+  const minusLt10Pct = pctOfPopulation(minusLt10List.length);
+  const minusGt10Pct = pctOfPopulation(minusGt10List.length);
+
+  const fulfillZoneRanking = useMemo(() => getZoneRanking(fulfillList), [fulfillList]);
+  const achieveGtZoneRanking = useMemo(
+    () => getZoneRanking(achieveGtFulfillList),
+    [achieveGtFulfillList]
+  );
+  const furniZoneRanking = useMemo(() => getZoneRanking(furniList), [furniList]);
+  const accsZoneRanking = useMemo(() => getZoneRanking(accsList), [accsList]);
+  const minusLt10ZoneRanking = useMemo(() => getZoneRanking(minusLt10List), [minusLt10List]);
+  const minusGt10ZoneRanking = useMemo(() => getZoneRanking(minusGt10List), [minusGt10List]);
 
   const isVisible = (tab: SectionTab) => activeTab === tab;
   const isInitialLoading = isLoading && rawRecords.length === 0;
@@ -320,7 +509,7 @@ export default function App() {
     <div className="min-h-screen bg-[#eff4fa] text-slate-900">
       {/* Sticky Top Bar */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 xl:gap-6 px-4 py-3 sm:px-6 lg:px-8">
           <a
             href="#top"
             onClick={(e) => {
@@ -338,7 +527,7 @@ export default function App() {
 
           <nav
             aria-label="Navigasi section"
-            className="hidden lg:flex items-center gap-1 rounded-xl bg-slate-100/90 p-1 text-[11px] xl:text-[12px] font-semibold"
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-xl bg-slate-100/90 p-1 text-[10.5px] xl:text-[11.5px] font-semibold"
           >
             {NAV_TABS.map((tab) => {
               const active = activeTab === tab.id;
@@ -347,7 +536,7 @@ export default function App() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`rounded-lg px-2.5 py-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`rounded-lg px-2 xl:px-2.5 py-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-gradient-to-r from-[#0f294a] to-[#1d4ed8] text-white shadow-xs'
                       : 'text-slate-600 hover:bg-white hover:text-slate-900'
@@ -363,7 +552,7 @@ export default function App() {
             type="button"
             onClick={loadLiveData}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition-all hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 xl:px-4 py-2 text-xs font-bold text-white shadow-xs transition-all hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap shrink-0"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 shrink-0 ${isLoading ? 'animate-spin' : ''}`}
@@ -383,7 +572,7 @@ export default function App() {
                 Cluster SMT Alsuters
               </h1>
               <p className="mt-1 text-xs sm:text-sm font-medium text-sky-100/95">
-                Informa Alam Sutera · 5 Zona (termasuk OCT &amp; ICF)
+                Informa Alam Sutera · 4 Zona + OCT
               </p>
             </div>
 
@@ -542,7 +731,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 6 Main Sections Grid */}
+        {/* 7 Main Sections Grid */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
           {/* SECTION 1: SMT FULFILL (DAPAT INSENTIF) */}
           {isVisible('sec1') && (
@@ -551,65 +740,19 @@ export default function App() {
               stepNumber="01"
               title="SMT FULFILL (Dapat Insentif)"
               subtitle="Target 80% Furniture & 20% Accessories terpenuhi"
-              meta={`${fulfillList.length} SMT`}
+              meta={`${fulfillList.length} SMT · ${fulfillPct.toFixed(1)}%`}
               theme="emerald"
               className="lg:col-span-12"
               headerExtra={
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-12">
-                  <div className="lg:col-span-3 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 p-4 text-white shadow-xs">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-100">
-                      Total SMT Fulfill
-                    </p>
-                    <div className="mt-1 flex items-baseline gap-2">
-                      <span className="text-3xl font-extrabold font-mono tabular-nums">
-                        {fulfillList.length}
-                      </span>
-                      <span className="text-xs font-semibold text-emerald-100 tabular-nums">
-                        dari {REF_SMT_POPULATION} SMT
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="lg:col-span-4 rounded-xl bg-white/90 border border-emerald-200/80 p-4">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">
-                        % Fulfillment Alsut
-                      </p>
-                      <span className="text-2xl font-extrabold font-mono text-emerald-700 tabular-nums">
-                        {rawFulfillPct.toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-emerald-100">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
-                        style={{ width: `${fulfillPct}%` }}
-                      />
-                    </div>
-                    <p className="mt-1.5 text-[11px] text-emerald-700/80 font-medium">
-                      Referensi populasi {REF_SMT_POPULATION} SMT
-                    </p>
-                  </div>
-
-                  <div className="lg:col-span-5 rounded-xl bg-white/90 border border-emerald-200/80 p-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                      Rekap Fulfill per Zona
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap gap-2">
-                      {fulfillZoneRanking.map((item, idx) => (
-                        <span
-                          key={item.zone}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums ${item.chipClass}`}
-                        >
-                          {idx === 0 && item.count > 0 && (
-                            <Trophy className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-hidden="true" />
-                          )}
-                          <span>{item.label}:</span>
-                          <span className="font-mono">{item.count}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                <SectionMetricStrip
+                  totalLabel="Total SMT Fulfill"
+                  pctLabel="% Fulfillment Alsut"
+                  rekapLabel="Rekap Fulfill per Zona"
+                  count={fulfillList.length}
+                  tone="emerald"
+                  zoneRanking={fulfillZoneRanking}
+                  showTrophy
+                />
               }
             >
               {isInitialLoading ? (
@@ -695,23 +838,33 @@ export default function App() {
             </SectionCard>
           )}
 
-          {/* SECTION 2: ACHIEVE FURNITURE */}
+          {/* SECTION 2: ACHIEVE>FULFILL */}
           {isVisible('sec2') && (
             <SectionCard
               id="sec2"
               stepNumber="02"
-              title="ACHIEVE FURNI ONLY"
-              subtitle="Target Furniture tercapai & status Accessories"
-              meta={`${furniList.length} SMT`}
-              theme="blue"
+              title="ACHIEVE>FULFILL (≥100% Belum Fulfill)"
+              subtitle="Target penjualan 100% tercapai, namun Furniture atau Accessories belum terpenuhi"
+              meta={`${achieveGtFulfillList.length} SMT · ${achieveGtPct.toFixed(1)}%`}
+              theme="violet"
               className="lg:col-span-12"
+              headerExtra={
+                <SectionMetricStrip
+                  totalLabel="Total Achieve > Fulfill"
+                  pctLabel="% dari Populasi Alsut"
+                  rekapLabel="Rekap Achieve > Fulfill per Zona"
+                  count={achieveGtFulfillList.length}
+                  tone="violet"
+                  zoneRanking={achieveGtZoneRanking}
+                />
+              }
             >
               {isInitialLoading ? (
-                <TableSkeleton cols={5} />
+                <TableSkeleton cols={7} />
               ) : (
                 <div className="table-scroll max-h-[560px] overflow-auto">
                   <table className="w-full text-left border-collapse">
-                    <thead className="sticky top-0 z-10 border-b border-blue-100 bg-blue-50/70">
+                    <thead className="sticky top-0 z-10 border-b border-violet-100 bg-violet-50/80">
                       <tr>
                         <SortableHeader
                           label="Zona"
@@ -732,6 +885,20 @@ export default function App() {
                           onSort={(key) => handleSort('sec2', key)}
                         />
                         <SortableHeader
+                          label="Total Sales"
+                          sortKey="totalSales"
+                          currentSort={sortState.sec2}
+                          onSort={(key) => handleSort('sec2', key)}
+                          align="right"
+                        />
+                        <SortableHeader
+                          label="% Achv"
+                          sortKey="achvPct"
+                          currentSort={sortState.sec2}
+                          onSort={(key) => handleSort('sec2', key)}
+                          align="right"
+                        />
+                        <SortableHeader
                           label="Kekurangan Furniture"
                           sortKey="gapFurni"
                           currentSort={sortState.sec2}
@@ -743,6 +910,110 @@ export default function App() {
                           sortKey="gapAccs"
                           currentSort={sortState.sec2}
                           onSort={(key) => handleSort('sec2', key)}
+                          align="right"
+                        />
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-violet-100/60 text-[13px]">
+                      {achieveGtFulfillList.length === 0 ? (
+                        <EmptyTableRow colSpan={7} />
+                      ) : (
+                        achieveGtFulfillList.map((row) => (
+                          <tr
+                            key={row.id}
+                            className="transition-colors hover:bg-violet-50/50"
+                          >
+                            <td className="px-4 py-2.5">
+                              <ZoneTag zona={row.zona} />
+                            </td>
+                            <td className="px-4 py-2.5 font-mono text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
+                              {row.nip}
+                            </td>
+                            <td className="px-4 py-2.5 font-bold text-slate-800 whitespace-nowrap">
+                              {row.nama}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono text-[12px] font-bold text-navy-900 tabular-nums whitespace-nowrap">
+                              {formatIDR(row.totalSales)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <span className="inline-flex rounded-md bg-violet-100 px-2 py-0.5 font-mono text-[12px] font-bold text-violet-800 tabular-nums">
+                                {formatPct(row.achvPct, 1)}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <CrossCategoryStatus value={row.gapFurni} />
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <CrossCategoryStatus value={row.gapAccs} />
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </SectionCard>
+          )}
+
+          {/* SECTION 3: ACHIEVE FURNITURE */}
+          {isVisible('sec3') && (
+            <SectionCard
+              id="sec3"
+              stepNumber="03"
+              title="ACHIEVE FURNI ONLY"
+              subtitle="Target Furniture tercapai & status Accessories"
+              meta={`${furniList.length} SMT · ${furniPct.toFixed(1)}%`}
+              theme="blue"
+              className="lg:col-span-12"
+              headerExtra={
+                <SectionMetricStrip
+                  totalLabel="Total Achv Furniture"
+                  pctLabel="% dari Populasi Alsut"
+                  rekapLabel="Rekap Achv Furniture per Zona"
+                  count={furniList.length}
+                  tone="blue"
+                  zoneRanking={furniZoneRanking}
+                />
+              }
+            >
+              {isInitialLoading ? (
+                <TableSkeleton cols={5} />
+              ) : (
+                <div className="table-scroll max-h-[560px] overflow-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead className="sticky top-0 z-10 border-b border-blue-100 bg-blue-50/70">
+                      <tr>
+                        <SortableHeader
+                          label="Zona"
+                          sortKey="zona"
+                          currentSort={sortState.sec3}
+                          onSort={(key) => handleSort('sec3', key)}
+                        />
+                        <SortableHeader
+                          label="NIP"
+                          sortKey="nip"
+                          currentSort={sortState.sec3}
+                          onSort={(key) => handleSort('sec3', key)}
+                        />
+                        <SortableHeader
+                          label="Nama"
+                          sortKey="nama"
+                          currentSort={sortState.sec3}
+                          onSort={(key) => handleSort('sec3', key)}
+                        />
+                        <SortableHeader
+                          label="Kekurangan Furniture"
+                          sortKey="gapFurni"
+                          currentSort={sortState.sec3}
+                          onSort={(key) => handleSort('sec3', key)}
+                          align="right"
+                        />
+                        <SortableHeader
+                          label="Kekurangan Accessories"
+                          sortKey="gapAccs"
+                          currentSort={sortState.sec3}
+                          onSort={(key) => handleSort('sec3', key)}
                           align="right"
                         />
                       </tr>
@@ -781,16 +1052,26 @@ export default function App() {
             </SectionCard>
           )}
 
-          {/* SECTION 3: ACHIEVE ACCESSORIES */}
-          {isVisible('sec3') && (
+          {/* SECTION 4: ACHIEVE ACCESSORIES */}
+          {isVisible('sec4') && (
             <SectionCard
-              id="sec3"
-              stepNumber="03"
+              id="sec4"
+              stepNumber="04"
               title="ACHIEVE ACCS ONLY"
               subtitle="Target Accessories tercapai & status Furniture"
-              meta={`${accsList.length} SMT`}
+              meta={`${accsList.length} SMT · ${accsPct.toFixed(1)}%`}
               theme="teal"
               className="lg:col-span-12"
+              headerExtra={
+                <SectionMetricStrip
+                  totalLabel="Total Achv Accessories"
+                  pctLabel="% dari Populasi Alsut"
+                  rekapLabel="Rekap Achv Accessories per Zona"
+                  count={accsList.length}
+                  tone="teal"
+                  zoneRanking={accsZoneRanking}
+                />
+              }
             >
               {isInitialLoading ? (
                 <TableSkeleton cols={5} />
@@ -802,33 +1083,33 @@ export default function App() {
                         <SortableHeader
                           label="Zona"
                           sortKey="zona"
-                          currentSort={sortState.sec3}
-                          onSort={(key) => handleSort('sec3', key)}
+                          currentSort={sortState.sec4}
+                          onSort={(key) => handleSort('sec4', key)}
                         />
                         <SortableHeader
                           label="NIP"
                           sortKey="nip"
-                          currentSort={sortState.sec3}
-                          onSort={(key) => handleSort('sec3', key)}
+                          currentSort={sortState.sec4}
+                          onSort={(key) => handleSort('sec4', key)}
                         />
                         <SortableHeader
                           label="Nama"
                           sortKey="nama"
-                          currentSort={sortState.sec3}
-                          onSort={(key) => handleSort('sec3', key)}
+                          currentSort={sortState.sec4}
+                          onSort={(key) => handleSort('sec4', key)}
                         />
                         <SortableHeader
                           label="Kekurangan Accessories"
                           sortKey="gapAccs"
-                          currentSort={sortState.sec3}
-                          onSort={(key) => handleSort('sec3', key)}
+                          currentSort={sortState.sec4}
+                          onSort={(key) => handleSort('sec4', key)}
                           align="right"
                         />
                         <SortableHeader
                           label="Kekurangan Furniture"
                           sortKey="gapFurni"
-                          currentSort={sortState.sec3}
-                          onSort={(key) => handleSort('sec3', key)}
+                          currentSort={sortState.sec4}
+                          onSort={(key) => handleSort('sec4', key)}
                           align="right"
                         />
                       </tr>
@@ -867,16 +1148,26 @@ export default function App() {
             </SectionCard>
           )}
 
-          {/* SECTION 4: BELUM CAPAI KEDUANYA & MINUS < 10% */}
-          {isVisible('sec4') && (
+          {/* SECTION 5: BELUM CAPAI KEDUANYA & MINUS < 10% */}
+          {isVisible('sec5') && (
             <SectionCard
-              id="sec4"
-              stepNumber="04"
+              id="sec5"
+              stepNumber="05"
               title="Belum Capai Keduanya & Minus < 10%"
               subtitle="Belum capai keduanya · Minus MTD < 10%"
-              meta={`${minusLt10List.length} SMT`}
+              meta={`${minusLt10List.length} SMT · ${minusLt10Pct.toFixed(1)}%`}
               theme="amber"
               className="lg:col-span-12"
+              headerExtra={
+                <SectionMetricStrip
+                  totalLabel="Total Minus < 10%"
+                  pctLabel="% dari Populasi Alsut"
+                  rekapLabel="Rekap Minus < 10% per Zona"
+                  count={minusLt10List.length}
+                  tone="amber"
+                  zoneRanking={minusLt10ZoneRanking}
+                />
+              }
             >
               {isInitialLoading ? (
                 <TableSkeleton cols={6} />
@@ -888,40 +1179,40 @@ export default function App() {
                         <SortableHeader
                           label="Zona"
                           sortKey="zona"
-                          currentSort={sortState.sec4}
-                          onSort={(key) => handleSort('sec4', key)}
+                          currentSort={sortState.sec5}
+                          onSort={(key) => handleSort('sec5', key)}
                         />
                         <SortableHeader
                           label="NIP"
                           sortKey="nip"
-                          currentSort={sortState.sec4}
-                          onSort={(key) => handleSort('sec4', key)}
+                          currentSort={sortState.sec5}
+                          onSort={(key) => handleSort('sec5', key)}
                         />
                         <SortableHeader
                           label="Nama"
                           sortKey="nama"
-                          currentSort={sortState.sec4}
-                          onSort={(key) => handleSort('sec4', key)}
+                          currentSort={sortState.sec5}
+                          onSort={(key) => handleSort('sec5', key)}
                         />
                         <SortableHeader
                           label="% Minus MTD"
                           sortKey="mtdMinus"
-                          currentSort={sortState.sec4}
-                          onSort={(key) => handleSort('sec4', key)}
+                          currentSort={sortState.sec5}
+                          onSort={(key) => handleSort('sec5', key)}
                           align="right"
                         />
                         <SortableHeader
                           label="Kekurangan Furniture"
                           sortKey="gapFurni"
-                          currentSort={sortState.sec4}
-                          onSort={(key) => handleSort('sec4', key)}
+                          currentSort={sortState.sec5}
+                          onSort={(key) => handleSort('sec5', key)}
                           align="right"
                         />
                         <SortableHeader
                           label="Kekurangan Accessories"
                           sortKey="gapAccs"
-                          currentSort={sortState.sec4}
-                          onSort={(key) => handleSort('sec4', key)}
+                          currentSort={sortState.sec5}
+                          onSort={(key) => handleSort('sec5', key)}
                           align="right"
                         />
                       </tr>
@@ -965,16 +1256,26 @@ export default function App() {
             </SectionCard>
           )}
 
-          {/* SECTION 5: BELUM CAPAI KEDUANYA & MINUS >= 10% */}
-          {isVisible('sec5') && (
+          {/* SECTION 6: BELUM CAPAI KEDUANYA & MINUS >= 10% */}
+          {isVisible('sec6') && (
             <SectionCard
-              id="sec5"
-              stepNumber="05"
+              id="sec6"
+              stepNumber="06"
               title="Belum Capai Keduanya & Minus ≥ 10%"
               subtitle="Belum capai keduanya · Minus MTD ≥ 10%"
-              meta={`${minusGt10List.length} SMT`}
+              meta={`${minusGt10List.length} SMT · ${minusGt10Pct.toFixed(1)}%`}
               theme="rose"
               className="lg:col-span-12"
+              headerExtra={
+                <SectionMetricStrip
+                  totalLabel="Total Minus ≥ 10%"
+                  pctLabel="% dari Populasi Alsut"
+                  rekapLabel="Rekap Minus ≥ 10% per Zona"
+                  count={minusGt10List.length}
+                  tone="rose"
+                  zoneRanking={minusGt10ZoneRanking}
+                />
+              }
             >
               {isInitialLoading ? (
                 <TableSkeleton cols={6} />
@@ -986,40 +1287,40 @@ export default function App() {
                         <SortableHeader
                           label="Zona"
                           sortKey="zona"
-                          currentSort={sortState.sec5}
-                          onSort={(key) => handleSort('sec5', key)}
+                          currentSort={sortState.sec6}
+                          onSort={(key) => handleSort('sec6', key)}
                         />
                         <SortableHeader
                           label="NIP"
                           sortKey="nip"
-                          currentSort={sortState.sec5}
-                          onSort={(key) => handleSort('sec5', key)}
+                          currentSort={sortState.sec6}
+                          onSort={(key) => handleSort('sec6', key)}
                         />
                         <SortableHeader
                           label="Nama"
                           sortKey="nama"
-                          currentSort={sortState.sec5}
-                          onSort={(key) => handleSort('sec5', key)}
+                          currentSort={sortState.sec6}
+                          onSort={(key) => handleSort('sec6', key)}
                         />
                         <SortableHeader
                           label="% Minus MTD"
                           sortKey="mtdMinus"
-                          currentSort={sortState.sec5}
-                          onSort={(key) => handleSort('sec5', key)}
+                          currentSort={sortState.sec6}
+                          onSort={(key) => handleSort('sec6', key)}
                           align="right"
                         />
                         <SortableHeader
                           label="Kekurangan Furniture"
                           sortKey="gapFurni"
-                          currentSort={sortState.sec5}
-                          onSort={(key) => handleSort('sec5', key)}
+                          currentSort={sortState.sec6}
+                          onSort={(key) => handleSort('sec6', key)}
                           align="right"
                         />
                         <SortableHeader
                           label="Kekurangan Accessories"
                           sortKey="gapAccs"
-                          currentSort={sortState.sec5}
-                          onSort={(key) => handleSort('sec5', key)}
+                          currentSort={sortState.sec6}
+                          onSort={(key) => handleSort('sec6', key)}
                           align="right"
                         />
                       </tr>
@@ -1063,20 +1364,20 @@ export default function App() {
             </SectionCard>
           )}
 
-          {/* SECTION 6: SUMMARY SMT ALSUTERS */}
-          {isVisible('sec6') && (
+          {/* SECTION 7: SUMMARY SMT ALSUTERS */}
+          {isVisible('sec7') && (
             <SectionCard
-              id="sec6"
-              stepNumber="06"
+              id="sec7"
+              stepNumber="07"
               title="Summary SMT Alsuters"
-              subtitle="Ringkasan performa 5 zona (termasuk OCT & ICF)"
-              meta={`${workingRecords.length} baris valid`}
+              subtitle="Ringkasan performa 4 zona + OCT"
+              meta={`${workingRecords.length} baris · ${filteredPct.toFixed(1)}%`}
               theme="navy"
               className="lg:col-span-12"
             >
               <div className="p-5">
-                {/* Colorful KPI Stat Grid */}
-                <div className="grid grid-cols-2 gap-3 pb-6 sm:grid-cols-4 lg:grid-cols-7">
+                {/* Colorful KPI Stat Grid (2 rows x 4 cols) */}
+                <div className="grid grid-cols-2 gap-3 pb-6 sm:grid-cols-4">
                   <div className="rounded-xl bg-gradient-to-br from-[#0f294a] to-[#1d4ed8] p-3.5 text-white shadow-xs">
                     <p className="text-[11px] font-semibold text-sky-100">
                       Referensi SMT
@@ -1085,19 +1386,31 @@ export default function App() {
                       {REF_SMT_POPULATION}
                     </p>
                     <p className="mt-0.5 text-[11px] text-sky-100/90 tabular-nums">
-                      Terfilter {workingRecords.length} baris
+                      Terfilter {workingRecords.length} baris ({filteredPct.toFixed(1)}%)
                     </p>
                   </div>
 
                   <div className="rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200/80 p-3.5">
                     <p className="text-[11px] font-bold text-emerald-800">
-                      Fulfill
+                      SMT Fulfill
                     </p>
                     <p className="mt-1.5 text-2xl font-extrabold text-emerald-700 font-mono tabular-nums">
                       {fulfillList.length}
                     </p>
                     <p className="mt-0.5 text-[11px] font-bold text-emerald-600 tabular-nums">
-                      {rawFulfillPct.toFixed(1)}% dari {REF_SMT_POPULATION}
+                      {fulfillPct.toFixed(1)}% dari {REF_SMT_POPULATION}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-gradient-to-br from-violet-50 to-purple-100/75 border border-violet-200/80 p-3.5">
+                    <p className="text-[11px] font-bold text-violet-800">
+                      Achieve &gt; Fulfill
+                    </p>
+                    <p className="mt-1.5 text-2xl font-extrabold text-violet-700 font-mono tabular-nums">
+                      {achieveGtFulfillList.length}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-bold text-violet-600 tabular-nums">
+                      {achieveGtPct.toFixed(1)}% dari {REF_SMT_POPULATION}
                     </p>
                   </div>
 
@@ -1108,7 +1421,7 @@ export default function App() {
                     <p className="mt-1.5 text-2xl font-extrabold text-slate-800 font-mono tabular-nums">
                       {notFulfillCount}
                     </p>
-                    <p className="mt-0.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                    <p className="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">
                       {notFulfillPct.toFixed(1)}% dari {REF_SMT_POPULATION}
                     </p>
                   </div>
@@ -1120,8 +1433,8 @@ export default function App() {
                     <p className="mt-1.5 text-2xl font-extrabold text-blue-700 font-mono tabular-nums">
                       {furniList.length}
                     </p>
-                    <p className="mt-0.5 text-[11px] font-medium text-blue-700/80">
-                      Target tercapai
+                    <p className="mt-0.5 text-[11px] font-bold text-blue-700/85 tabular-nums">
+                      {furniPct.toFixed(1)}% dari {REF_SMT_POPULATION}
                     </p>
                   </div>
 
@@ -1132,8 +1445,8 @@ export default function App() {
                     <p className="mt-1.5 text-2xl font-extrabold text-teal-700 font-mono tabular-nums">
                       {accsList.length}
                     </p>
-                    <p className="mt-0.5 text-[11px] font-medium text-teal-700/80">
-                      Target tercapai
+                    <p className="mt-0.5 text-[11px] font-bold text-teal-700/85 tabular-nums">
+                      {accsPct.toFixed(1)}% dari {REF_SMT_POPULATION}
                     </p>
                   </div>
 
@@ -1144,8 +1457,8 @@ export default function App() {
                     <p className="mt-1.5 text-2xl font-extrabold text-amber-700 font-mono tabular-nums">
                       {minusLt10List.length}
                     </p>
-                    <p className="mt-0.5 text-[11px] font-medium text-amber-700/85">
-                      -0,01% s/d -9,99%
+                    <p className="mt-0.5 text-[11px] font-bold text-amber-700/85 tabular-nums">
+                      {minusLt10Pct.toFixed(1)}% dari {REF_SMT_POPULATION}
                     </p>
                   </div>
 
@@ -1156,8 +1469,8 @@ export default function App() {
                     <p className="mt-1.5 text-2xl font-extrabold text-rose-700 font-mono tabular-nums">
                       {minusGt10List.length}
                     </p>
-                    <p className="mt-0.5 text-[11px] font-medium text-rose-700/85">
-                      Perlu prioritas
+                    <p className="mt-0.5 text-[11px] font-bold text-rose-700/85 tabular-nums">
+                      {minusGt10Pct.toFixed(1)}% dari {REF_SMT_POPULATION}
                     </p>
                   </div>
                 </div>
@@ -1166,6 +1479,7 @@ export default function App() {
                 <SummaryCharts
                   records={workingRecords}
                   fulfillList={fulfillList}
+                  achieveGtFulfillList={achieveGtFulfillList}
                   minusLt10List={minusLt10List}
                   minusGt10List={minusGt10List}
                 />
