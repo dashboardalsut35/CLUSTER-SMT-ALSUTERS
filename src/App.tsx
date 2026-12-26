@@ -962,7 +962,7 @@ export default function App() {
               id="sec3"
               stepNumber="03"
               title="ACHIEVE FURNI ONLY"
-              subtitle="Target Furniture tercapai & status Accessories"
+              subtitle="Target Furniture tercapai (belum fulfill) & status Accessories"
               meta={`${furniList.length} SMT · ${furniPct.toFixed(1)}%`}
               theme="blue"
               className="lg:col-span-12"
@@ -1058,7 +1058,7 @@ export default function App() {
               id="sec4"
               stepNumber="04"
               title="ACHIEVE ACCS ONLY"
-              subtitle="Target Accessories tercapai & status Furniture"
+              subtitle="Target Accessories tercapai (belum fulfill) & status Furniture"
               meta={`${accsList.length} SMT · ${accsPct.toFixed(1)}%`}
               theme="teal"
               className="lg:col-span-12"

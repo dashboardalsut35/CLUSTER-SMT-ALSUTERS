@@ -163,9 +163,12 @@ function buildRecord(
   const status = statusRaw.trim().toUpperCase();
   const isFulfill = status === 'DAPAT INSENTIF';
   const isAchieveGtFulfill =
-    achvPct !== null && achvPct >= 100 && status === 'TIDAK DAPAT INSENTIF';
-  const isAchvFurni = gapFurni !== null && gapFurni >= 0;
-  const isAchvAccs = gapAccs !== null && gapAccs >= 0;
+    !isFulfill &&
+    achvPct !== null &&
+    achvPct >= 100 &&
+    status === 'TIDAK DAPAT INSENTIF';
+  const isAchvFurni = !isFulfill && gapFurni !== null && gapFurni >= 0;
+  const isAchvAccs = !isFulfill && gapAccs !== null && gapAccs >= 0;
   const bothNotAchieved =
     gapFurni !== null && gapFurni < 0 && gapAccs !== null && gapAccs < 0;
   const hasNegativeMtd = mtdMinus !== null && mtdMinus < 0;
@@ -185,8 +188,10 @@ function buildRecord(
     isAchieveGtFulfill,
     isAchvFurni,
     isAchvAccs,
-    isMinusLt10: bothNotAchieved && hasNegativeMtd && Math.abs(mtdMinus) < 10,
-    isMinusGt10: bothNotAchieved && hasNegativeMtd && Math.abs(mtdMinus) >= 10,
+    isMinusLt10:
+      !isFulfill && bothNotAchieved && hasNegativeMtd && Math.abs(mtdMinus) < 10,
+    isMinusGt10:
+      !isFulfill && bothNotAchieved && hasNegativeMtd && Math.abs(mtdMinus) >= 10,
   };
 }
 
